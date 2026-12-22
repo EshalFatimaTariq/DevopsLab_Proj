@@ -1,0 +1,722 @@
+\documentclass[journal]{IEEEtran}
+
+% ---------------- PACKAGES ----------------
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+
+\begin{document}
+
+% ---------------- TITLE ----------------
+\title{An Explainable Machine Learning Framework for Academic Productivity Prediction Using Digital Distraction and Behavioral Feature Engineering}
+
+% ---------------- AUTHOR ----------------
+\author{Eshal Fatima Tariq%
+\thanks{Eshal Fatima Tariq is with the Department of Software Engineering, Air University, Islamabad, Pakistan. Student Roll Number: 232033.}}
+
+\maketitle
+
+% ---------------- ABSTRACT ----------------
+\begin{abstract}
+The increasing use of social media platforms has introduced
+new challenges for students attempting to maintain academic
+focus and productivity. Although social media provides
+educational and communication benefits, excessive digital
+engagement may contribute to distraction, procrastination,
+and inefficient time management.
+
+This research presents an explainable machine learning
+framework for academic productivity prediction using
+digital distraction and behavioral feature engineering.
+The study utilizes the Social Media Impact on Students
+dataset obtained from Mendeley Data. The original dataset
+contains 1,501 records. Following data quality inspection,
+exact duplicate removal, and correction of corrupted
+responses, 371 unique records were retained for the
+deduplicated evaluation.
+
+A domain-specific behavioral feature engineering approach
+is introduced through five composite indices: Digital
+Distraction Index, Study Focus Score, Academic
+Procrastination Index, Time Management Score, and Digital
+Dependency Score. A Random Forest classifier is employed
+for prediction, while SHAP and LIME provide global and
+local interpretability.
+
+The experimental findings demonstrate the importance of
+leakage-aware evaluation. A naive evaluation protocol
+produced an accuracy of 98.01\%, whereas the deduplicated
+group-based evaluation achieved 62.16\% accuracy and
+55.93\% macro-F1. This difference highlights the risk of
+overestimating model performance when duplicate records
+are present. Finally, the research model is integrated into
+a containerized full-stack application using FastAPI, PHP,
+PostgreSQL, and Next.js, supported by automated DevOps
+workflows.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Academic productivity, digital distraction, educational
+data mining, explainable artificial intelligence, feature
+engineering, Random Forest, SHAP, LIME, DevOps,
+reproducible research.
+\end{IEEEkeywords}
+
+% ---------------- 1. INTRODUCTION ----------------
+\section{Introduction}
+
+Digital technologies have transformed the way university
+students communicate, access educational resources, and
+manage academic activities. Social media platforms are
+widely used for communication, entertainment, information
+sharing, and educational collaboration. However,
+continuous notifications, frequent platform switching,
+and excessive online engagement can interrupt study
+sessions and reduce concentration.
+
+Academic productivity is influenced by several
+interrelated behavioral factors, including study habits,
+time management, attention control, procrastination,
+and digital media consumption. Understanding these
+relationships can support the development of predictive
+systems that provide meaningful insights into student
+behavior.
+
+Traditional statistical approaches can identify
+associations among behavioral variables but may not
+capture complex nonlinear relationships. Machine
+learning provides an opportunity to model these
+relationships. Nevertheless, predictive performance
+alone is insufficient when the system is intended to
+provide insights about human behavior. Interpretability
+is essential for understanding why a model produces
+a particular prediction.
+
+This research develops an explainable machine learning
+framework for academic productivity prediction. It
+combines behavioral feature engineering, Random Forest
+classification, and explainable artificial intelligence
+techniques.
+
+The study also emphasizes reliable experimental
+evaluation. Duplicate observations can introduce
+information leakage between training and testing
+partitions, resulting in misleading performance
+estimates. Therefore, data quality inspection,
+deduplication, and group-based evaluation are included
+in the experimental methodology.
+
+The main contributions are:
+
+\begin{itemize}
+\item Development of five domain-specific behavioral
+indices to represent digital distraction, study focus,
+procrastination, time management, and digital dependency.
+
+\item Integration of engineered behavioral features
+with a Random Forest classification approach.
+
+\item Application of SHAP and LIME to explain global
+feature importance and individual predictions.
+
+\item Investigation of the effect of duplicate records
+and leakage-aware evaluation on reported model
+performance.
+
+\item Integration of the research model into a
+reproducible, containerized full-stack software
+architecture.
+\end{itemize}
+
+% ---------------- 2. RELATED WORK ----------------
+\section{Related Work}
+
+Machine learning has increasingly been applied to
+educational data mining and student behavior analysis.
+Predictive approaches can identify patterns associated
+with academic engagement, learning activities, and
+productivity.
+
+The baseline research selected for this study is
+HPrEd, proposed by Ahmmed et al. \cite{ahmmed2026}.
+The authors investigate the association between social
+media usage and academic productivity through an
+ensemble learning approach. Their framework combines
+Extra Trees, k-nearest neighbors, and multilayer
+perceptron models using soft voting. SHAP and LIME
+are employed to provide model explanations.
+
+The baseline study demonstrates the importance of
+combining predictive modeling with explainability.
+However, the present research follows a different
+implementation direction by emphasizing domain-specific
+behavioral feature engineering, duplicate-data auditing,
+and leakage-aware evaluation using a Random Forest
+classifier.
+
+Explainable artificial intelligence techniques are
+important in applications where users need to understand
+the reasoning behind predictions. SHAP provides a
+consistent framework for feature attribution
+\cite{lundberg2017}, whereas LIME explains individual
+predictions through locally interpretable surrogate
+models \cite{ribeiro2016}.
+
+These methods support the interpretation of complex
+machine learning predictions and help make predictive
+systems more transparent.
+
+% ---------------- 3. DATASET ----------------
+\section{Dataset Description and Preprocessing}
+
+\subsection{Dataset Source}
+
+The research utilizes the Social Media Impact on Students
+dataset obtained from Mendeley Data \cite{mendeley}.
+The dataset contains survey-based observations related
+to students' social media usage, study behavior, and
+perceived academic impact.
+
+The original dataset contains 1,501 records and
+19 columns. The collected responses provide behavioral
+information that can be transformed into meaningful
+predictive features.
+
+\subsection{Data Quality Assessment}
+
+An initial inspection identified duplicate observations
+and corrupted responses.
+
+A total of 1,130 exact duplicate rows were identified.
+Additionally, six corrupted entries were detected in
+the \texttt{UsageLimitation} field, where question text
+had appeared instead of valid response values.
+
+After exact duplicate removal and data remediation,
+371 unique records remained for the deduplicated
+evaluation.
+
+\subsection{Data Cleaning}
+
+The preprocessing stage includes:
+
+\begin{itemize}
+\item Inspection of missing and invalid values.
+\item Identification and removal of exact duplicate
+records.
+\item Identification and remediation of corrupted
+survey responses.
+\item Conversion of survey responses into appropriate
+numerical representations.
+\item Removal of redundant and highly correlated
+features.
+\item Exclusion of the target-adjacent
+\texttt{AcademicImpact} variable to reduce target
+leakage.
+\end{itemize}
+
+Highly correlated features with an absolute correlation
+of at least 0.85 were considered for removal to reduce
+redundancy.
+
+\subsection{Dataset Summary}
+
+Table~\ref{tab:dataset} summarizes the dataset
+characteristics.
+
+\begin{table}[htbp]
+\centering
+\caption{Dataset Summary}
+\label{tab:dataset}
+\begin{tabular}{lc}
+\toprule
+\textbf{Characteristic} & \textbf{Value}\\
+\midrule
+Original records & 1,501\\
+Original columns & 19\\
+Exact duplicate records & 1,130\\
+Corrupted entries identified & 6\\
+Unique records after cleaning & 371\\
+Dataset source & Mendeley Data\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------- 4. FEATURE ENGINEERING ----------------
+\section{Behavioral Feature Engineering}
+
+A central contribution of this research is the
+development of a domain-specific feature engineering
+approach.
+
+The implemented
+\texttt{StudentBehavioralFeatureEngineer} transforms
+ordinal survey responses into composite behavioral
+indices. These indices aim to represent different
+dimensions of student digital behavior and academic
+engagement.
+
+\subsection{Digital Distraction Index}
+
+The Digital Distraction Index represents the degree
+to which digital engagement interferes with academic
+activities. Higher values indicate a greater tendency
+toward distraction during study-related activities.
+
+\subsection{Study Focus Score}
+
+The Study Focus Score represents the student's
+reported ability to maintain concentration and
+attention during academic activities.
+
+\subsection{Academic Procrastination Index}
+
+The Academic Procrastination Index represents
+behavioral tendencies associated with delaying
+academic responsibilities and study activities.
+
+\subsection{Time Management Score}
+
+The Time Management Score represents the student's
+reported ability to organize study schedules and
+allocate time to academic tasks.
+
+\subsection{Digital Dependency Score}
+
+The Digital Dependency Score represents the
+degree of dependence on digital and social media
+platforms in everyday student activities.
+
+These five indices are constructed from relevant
+survey responses using the project's feature
+engineering implementation.
+
+The composite indices provide a more structured
+representation of student behavior than relying
+only on individual questionnaire responses.
+
+% ---------------- 5. METHODOLOGY ----------------
+\section{Proposed Methodology}
+
+\subsection{System Overview}
+
+The proposed framework consists of data preprocessing,
+behavioral feature engineering, classification,
+performance evaluation, and explainability.
+
+The overall research workflow is:
+
+\begin{enumerate}
+\item Collect and inspect the student behavior dataset.
+\item Clean the dataset and remove exact duplicates.
+\item Transform survey responses into numerical features.
+\item Generate five behavioral composite indices.
+\item Remove redundant and target-adjacent features.
+\item Train a Random Forest classification model.
+\item Evaluate the model using different evaluation
+protocols.
+\item Apply SHAP and LIME for model interpretation.
+\item Integrate the trained model into a software
+application.
+\end{enumerate}
+
+\subsection{Random Forest Classification}
+
+Random Forest is used as the primary classification
+algorithm. It is an ensemble learning technique that
+combines predictions from multiple decision trees.
+
+For a classification problem, the predicted class
+can be expressed as:
+
+\begin{equation}
+\hat{y} =
+\operatorname{mode}
+\{T_1(x),T_2(x),\ldots,T_n(x)\}
+\end{equation}
+
+where $T_i(x)$ represents the prediction produced by
+the $i$-th decision tree and $n$ is the number of
+trees in the ensemble.
+
+The algorithm is selected because it can model
+nonlinear relationships and interactions among
+behavioral features.
+
+\subsection{Leakage-Aware Evaluation}
+
+The presence of duplicate observations can lead to
+overly optimistic performance estimates when related
+records appear in both training and testing partitions.
+
+To investigate this issue, three evaluation protocols
+were compared:
+
+\begin{itemize}
+\item Naive leaky split: conventional evaluation
+without adequate duplicate-group isolation.
+\item Original GroupShuffleSplit: group-based
+evaluation using the original dataset.
+\item Deduplicated GroupShuffleSplit: evaluation
+after exact duplicate removal.
+\end{itemize}
+
+The deduplicated group-based protocol is treated as
+the more conservative evaluation setting in this study.
+
+% ---------------- 6. EVALUATION ----------------
+\section{Experimental Results and Discussion}
+
+\subsection{Evaluation Metrics}
+
+Model performance is evaluated using accuracy and
+macro-averaged F1-score.
+
+Accuracy is calculated as:
+
+\begin{equation}
+Accuracy =
+\frac{TP+TN}{TP+TN+FP+FN}
+\end{equation}
+
+For multi-class classification, macro-F1 is calculated
+by averaging the F1-score of each class:
+
+\begin{equation}
+Macro\text{-}F1 =
+\frac{1}{C}
+\sum_{i=1}^{C} F1_i
+\end{equation}
+
+where $C$ represents the number of classes.
+
+Macro-F1 provides an evaluation measure that gives
+equal importance to each class.
+
+\subsection{Performance Comparison}
+
+Table~\ref{tab:results} presents the recomputed
+evaluation results of the Random Forest model.
+
+\begin{table}[htbp]
+\centering
+\caption{Random Forest Evaluation Results}
+\label{tab:results}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Evaluation Protocol} &
+\textbf{Accuracy} & \textbf{Macro-F1}\\
+\midrule
+Naive Leaky Split & 0.9801 & 0.9720\\
+Original GroupShuffleSplit & 0.6690 & 0.6706\\
+Deduplicated GroupShuffleSplit & 0.6216 & 0.5593\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The naive evaluation protocol reports an accuracy
+of 98.01\% and a macro-F1 score of 97.20\%.
+However, these results are substantially higher
+than those obtained through group-based evaluation.
+
+After duplicate removal and group-based evaluation,
+the accuracy decreases to 62.16\%, while macro-F1
+decreases to 55.93\%.
+
+This difference highlights the importance of
+appropriate dataset preparation and evaluation
+protocols. A high score obtained through a potentially
+leaky split should not automatically be interpreted
+as evidence of strong generalization.
+
+The deduplicated evaluation provides a more
+conservative indication of the model's performance
+on the available dataset.
+
+\subsection{Discussion}
+
+The experimental results indicate that data quality
+and evaluation design have a substantial influence
+on predictive performance.
+
+The presence of repeated observations can cause
+a model to encounter highly similar examples during
+training and testing. This may inflate performance
+estimates and reduce the reliability of reported
+results.
+
+The proposed preprocessing and evaluation approach
+addresses this issue by removing exact duplicates
+and applying group-based data partitioning.
+
+The resulting performance suggests that further
+improvements in feature quality, dataset size,
+model calibration, and validation design may be
+necessary before deploying the framework in
+high-stakes educational decision-making.
+
+% ---------------- 7. EXPLAINABILITY ----------------
+\section{Explainable Artificial Intelligence}
+
+Predictive performance alone does not provide
+sufficient insight into the behavioral factors
+associated with a particular prediction.
+
+Therefore, the framework integrates SHAP and LIME
+to improve model interpretability.
+
+\subsection{SHAP-Based Global Explanations}
+
+SHapley Additive exPlanations (SHAP) assign
+contribution values to individual input features.
+These values indicate how each feature contributes
+to a model prediction relative to a reference
+prediction.
+
+SHAP is used through the TreeExplainer approach
+for the Random Forest model.
+
+The resulting explanations can help identify
+behavioral variables that have stronger influence
+on the model's predictions.
+
+\subsection{LIME-Based Local Explanations}
+
+Local Interpretable Model-Agnostic Explanations
+(LIME) explain individual predictions by approximating
+the behavior of a complex model within a local
+neighborhood.
+
+The framework uses perturbation-based LIME
+explanations to provide information about the
+features contributing to an individual student
+prediction.
+
+\subsection{Interpretability and Practical Value}
+
+The combination of global and local explanations
+provides two complementary perspectives.
+
+Global SHAP explanations help examine overall
+feature influence, whereas local LIME explanations
+provide insight into individual predictions.
+
+These explanations are intended to support
+understanding and transparency rather than establish
+causal relationships between social media usage
+and academic productivity.
+
+% ---------------- 8. SYSTEM ARCHITECTURE ----------------
+\section{System Architecture, DevOps Pipeline and Reproducibility}
+
+\subsection{Multi-Technology Architecture}
+
+The research implementation is integrated into
+a containerized full-stack application consisting
+of four primary services.
+
+\begin{itemize}
+\item \textbf{Frontend:} Next.js 15 provides the
+user interface and communicates with the PHP
+backend through REST API requests.
+
+\item \textbf{Backend:} PHP 8.3 implements the
+application's REST API, business logic, request
+orchestration, and communication with the research
+service.
+
+\item \textbf{Research Service:} Python FastAPI
+serves the trained Random Forest model and
+provides prediction and explainability functionality.
+
+\item \textbf{Database:} PostgreSQL 16 provides
+persistent storage for application records.
+\end{itemize}
+
+The frontend sends user inputs to the PHP backend.
+The backend validates requests and communicates
+with the FastAPI research service over the internal
+Docker network. The research service processes
+the input and returns prediction and explanation
+information. The PHP backend then coordinates
+the response to the frontend.
+
+\subsection{Docker Compose Orchestration}
+
+Docker Compose is used to define and coordinate
+the application services.
+
+Each service is packaged independently using
+its respective Docker configuration. A shared
+Docker bridge network enables communication
+between containers without requiring internal
+service ports to be exposed publicly.
+
+Runtime configuration is supplied through
+environment variables, while sensitive values
+are excluded from source control.
+
+The application can be built and started using:
+
+\begin{lstlisting}[basicstyle=\ttfamily\small]
+cp .env.example .env
+docker compose up -d --build
+\end{lstlisting}
+
+\subsection{Independent Continuous Integration}
+
+Three separate GitHub Actions workflows are
+defined to validate the software components.
+
+The backend workflow performs PHP syntax
+validation, Composer dependency installation,
+PHPStan static analysis, and PHPUnit testing.
+
+The frontend workflow installs Node.js
+dependencies, performs TypeScript and lint
+validation, and generates the production build.
+
+Separating these workflows provides independent
+quality checks for the backend and frontend
+components.
+
+\subsection{Combined Integration and E2E Pipeline}
+
+A third workflow performs combined integration
+validation.
+
+The workflow builds and starts the services
+through Docker Compose and performs health
+checks and automated end-to-end tests.
+
+Playwright is used for browser-level validation
+of the application. The integration workflow
+acts as a quality gate: deployment should
+proceed only after the required integration
+and end-to-end assertions pass.
+
+\subsection{Ansible Configuration Management}
+
+Ansible is used to automate configuration
+and diagnostic package management across
+application containers.
+
+The monitoring playbook targets the relevant
+running services and installs a standardized
+diagnostic utility. Idempotent tasks ensure
+that repeated executions do not unnecessarily
+modify an already configured environment.
+
+Package installation and verification are
+performed through the Ansible inventory and
+playbook.
+
+\subsection{Cloud Deployment and Reproducibility}
+
+The deployment architecture is designed for
+hosting on an AWS EC2 virtual machine.
+
+The EC2 environment provides the infrastructure
+for running Docker Engine and Docker Compose.
+The containerized application services are
+managed through the same Compose configuration
+used in local development.
+
+For reproducible deployment, the following
+elements are maintained in version control:
+
+\begin{itemize}
+\item Application source code and dependency files.
+\item Research dataset and preprocessing scripts.
+\item Model implementation and inference service.
+\item Dockerfiles and Docker Compose configuration.
+\item Independent and combined CI/CD workflows.
+\item Ansible inventory and configuration playbooks.
+\item Environment variable documentation.
+\item Research manuscript and references.
+\end{itemize}
+
+The actual EC2 instance type, deployment date,
+public endpoint, and measured runtime performance
+should be reported using the corresponding
+deployment records after successful cloud
+deployment.
+
+% ---------------- 9. LIMITATIONS ----------------
+\section{Limitations and Future Work}
+
+The current research has several limitations.
+
+First, the cleaned dataset contains 371 unique
+records, which limits the amount of information
+available for model training and evaluation.
+
+Second, the dataset is based on survey responses
+and therefore reflects self-reported behavior.
+Such responses may contain subjective bias and
+measurement limitations.
+
+Third, the observed predictive relationships
+should not be interpreted as causal effects.
+Further longitudinal and larger-scale studies
+are required to investigate causal relationships
+between digital behavior and academic productivity.
+
+Future work may explore additional ensemble
+methods, improved feature selection, larger
+multi-institutional datasets, and enhanced
+model calibration.
+
+The software platform can also be extended
+with additional monitoring, performance
+evaluation, and deployment automation.
+
+% ---------------- 10. CONCLUSION ----------------
+\section{Conclusion}
+
+This research presented an explainable machine
+learning framework for academic productivity
+prediction using digital distraction and
+behavioral feature engineering.
+
+The framework introduces five behavioral
+indices and integrates Random Forest
+classification with SHAP and LIME explanations.
+
+The experimental evaluation demonstrated
+that duplicate records and inappropriate
+data partitioning can substantially inflate
+reported predictive performance.
+
+The deduplicated group-based evaluation
+achieved 62.16\% accuracy and 55.93\%
+macro-F1, providing a more conservative
+assessment than the naive evaluation.
+
+Furthermore, the research implementation
+is integrated into a multi-technology
+application architecture combining
+Next.js, PHP, FastAPI, and PostgreSQL.
+
+Docker Compose, GitHub Actions, and Ansible
+support the automation and reproducibility
+of the software delivery process.
+
+The study emphasizes that trustworthy
+machine learning requires not only predictive
+models but also careful data preparation,
+transparent explanations, reliable evaluation,
+and reproducible engineering practices.
+
+% ---------------- REFERENCES ----------------
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
