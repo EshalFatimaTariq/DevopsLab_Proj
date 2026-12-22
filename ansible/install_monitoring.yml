@@ -1,0 +1,27 @@
+---
+- name: Install and verify curl monitoring utility across application containers
+  hosts: app_containers
+  gather_facts: false
+  tasks:
+    - name: Ensure curl is installed on Debian/Ubuntu containers
+      ansible.builtin.raw: |
+        if command -v apt-get >/dev/null 2>&1; then
+          command -v curl >/dev/null 2>&1 || (apt-get update && apt-get install -y curl)
+        fi
+      changed_when: false
+
+    - name: Ensure curl is installed on Alpine containers
+      ansible.builtin.raw: |
+        if command -v apk >/dev/null 2>&1; then
+          command -v curl >/dev/null 2>&1 || apk add --no-cache curl
+        fi
+      changed_when: false
+
+    - name: Verify curl version
+      ansible.builtin.raw: curl --version | head -n 1
+      register: curl_ver
+      changed_when: false
+
+    - name: Display curl verification result
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} -> {{ curl_ver.stdout | trim }}"

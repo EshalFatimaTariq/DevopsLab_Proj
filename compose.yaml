@@ -1,0 +1,89 @@
+name: 232033-devops
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: 232033-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-academic_productivity}
+      POSTGRES_USER: ${DB_USER:-devops_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-devops_secret_change_me}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend-php/migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+    networks:
+      - capstone-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-devops_user} -d ${DB_NAME:-academic_productivity}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  ml-service:
+    build:
+      context: ./ml-service
+      dockerfile: Dockerfile
+    image: 232033/ml-service:1.0.0
+    container_name: 232033-ml-service
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./dataset:/dataset:ro
+    networks:
+      - capstone-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  backend-php:
+    build:
+      context: ./backend-php
+      dockerfile: Dockerfile
+    image: 232033/backend-php:1.0.0
+    container_name: 232033-backend-php
+    ports:
+      - "8080:80"
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-academic_productivity}
+      DB_USER: ${DB_USER:-devops_user}
+      DB_PASSWORD: ${DB_PASSWORD:-devops_secret_change_me}
+      ML_SERVICE_URL: http://ml-service:8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+    networks:
+      - capstone-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: 232033/frontend:1.0.0
+    container_name: 232033-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
+    depends_on:
+      backend-php:
+        condition: service_healthy
+    networks:
+      - capstone-net
+
+networks:
+  capstone-net:
+    driver: bridge
+
+volumes:
+  pgdata:

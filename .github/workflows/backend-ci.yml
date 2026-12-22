@@ -1,0 +1,36 @@
+name: Backend CI (PHP 8.3)
+
+on:
+  push:
+    branches: [main, develop]
+    paths: ["backend-php/**"]
+  pull_request:
+    paths: ["backend-php/**"]
+
+jobs:
+  php-quality:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend-php
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo, pdo_pgsql, curl, json
+          tools: composer:v2
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist
+      - name: PHP syntax lint
+        run: find src tests public -name '*.php' -exec php -l {} \;
+      - name: Run PHPStan
+        run: vendor/bin/phpstan analyse src tests --level=5
+      - name: Run PHPUnit
+        run: vendor/bin/phpunit
+      - name: Upload backend report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-ci-report
+          path: backend-php/composer.json

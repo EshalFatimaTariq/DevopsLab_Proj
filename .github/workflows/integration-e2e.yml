@@ -1,0 +1,41 @@
+name: Integration & E2E Pipeline
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  integration-and-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy env template
+        run: cp .env.example .env
+      - name: Build and start Docker Compose stack
+        run: docker compose up -d --build
+      - name: Wait for services to be healthy
+        run: |
+          sleep 20
+          curl -f http://localhost:8000/health
+          curl -f http://localhost:8080/api/health
+          curl -f http://localhost:3000/
+      - name: Run ML service tests
+        run: docker compose exec -T ml-service pytest tests/
+      - name: Run Playwright E2E tests
+        run: |
+          cd frontend
+          npm ci || npm install
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+      - name: Tear down stack
+        if: always()
+        run: docker compose down -v
+
+  deploy-aws-ec2:
+    needs: integration-and-e2e
+    if: github.ref == 'refs/heads/main' && success()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy note (requires GitHub Secrets)
+        run: echo "Configure EC2_HOST, EC2_USER, and EC2_SSH_KEY secrets to enable automated SSH deployment."
